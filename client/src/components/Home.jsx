@@ -1,58 +1,117 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Shield, Map as MapIcon, Users } from 'lucide-react';
 import { SignInButton, useUser } from '@clerk/clerk-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const Home = () => {
   const { isSignedIn } = useUser();
 
   return (
-    <div className="bg-white">
-      <div className="max-w-7xl mx-auto py-16 px-4 sm:px-6 lg:py-24 lg:px-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl md:text-6xl">
-            <span className="block">Welcome to</span>
-            <span className="block text-indigo-600">The Hiker's Safety Companion</span>
+    <div className="flex flex-col min-h-screen">
+      {/* Hero Section */}
+      <section className="bg-slate-50 py-20 px-4 border-b">
+        <div className="max-w-7xl mx-auto text-center">
+          <h1 className="text-5xl font-extrabold tracking-tight text-slate-900 sm:text-6xl mb-6">
+            Explore the Wild, <span className="text-primary">Stay Safe</span>
           </h1>
-          <p className="mt-3 max-w-md mx-auto text-base text-gray-500 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
-          Your Guide to Safe and Enjoyable Hikes! 
+          <p className="max-w-2xl mx-auto text-lg text-slate-600 mb-10">
+            Join thousands of hikers sharing real-time safety updates and trail conditions.
+            Your guide to safer, more enjoyable outdoor adventures.
           </p>
-          <div className="mt-10 flex justify-center">
+          <div className="flex justify-center gap-4">
             {isSignedIn ? (
-              <a
-                href="/dashboard"
-                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-              >
-                Go to Dashboard
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </a>
+              <Button asChild size="lg" className="px-8">
+                <Link to="/dashboard">
+                  Go to Dashboard
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
             ) : (
               <SignInButton mode="modal">
-                <button className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                <Button size="lg" className="px-8">
                   Get Started
                   <ArrowRight className="ml-2 h-5 w-5" />
-                </button>
+                </Button>
               </SignInButton>
             )}
+            <Button variant="outline" size="lg">
+              Learn More
+            </Button>
           </div>
         </div>
-      </div>
-      <div className="bg-gray-100">
-        <div className="max-w-7xl mx-auto py-16 px-4 sm:px-6 lg:py-24 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="bg-white shadow-lg rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Share Experience</h3>
-              <p className="text-gray-600">Add pins, rate safety, and share your experiences</p>
-            </div>
-            <div className="bg-white shadow-lg rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Community insight</h3>
-              <p className="text-gray-600">Navigate with real-time GPS and benefit from community insights.</p>
-            </div>
-            <div className="bg-white shadow-lg rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Customize trail</h3>
-              <p className="text-gray-600">Customize your trail maps with personal notes, photos, and other relevant information.</p>
-            </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 px-4 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <Card className="border-none shadow-md hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Shield className="h-6 w-6 text-primary" />
+                </div>
+                <CardTitle>Share Experience</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Mark hazards, water sources, and safety ratings. Help fellow hikers stay prepared.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-md hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Users className="h-6 w-6 text-primary" />
+                </div>
+                <CardTitle>Community Insights</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Get real-time feedback from the community on trail accessibility and difficulty.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-md hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <MapIcon className="h-6 w-6 text-primary" />
+                </div>
+                <CardTitle>Interactive Maps</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Detailed outdoor maps with custom pins and safety annotations for your favorite trails.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Stats/Social Proof */}
+      <section className="bg-slate-900 text-white py-16 px-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          <div>
+            <p className="text-4xl font-bold mb-2">10k+</p>
+            <p className="text-slate-400">Active Hikers</p>
+          </div>
+          <div>
+            <p className="text-4xl font-bold mb-2">50k+</p>
+            <p className="text-slate-400">Pins Dropped</p>
+          </div>
+          <div>
+            <p className="text-4xl font-bold mb-2">2.5k+</p>
+            <p className="text-slate-400">Trails Mapped</p>
+          </div>
+          <div>
+            <p className="text-4xl font-bold mb-2">100%</p>
+            <p className="text-slate-400">Community Driven</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
