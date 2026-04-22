@@ -26,9 +26,10 @@ const PinController = {
       if (description) pin.description = description;
       if (color) pin.color = color;
       if (location) {
+        const coords = location.split(",").map(Number);
         pin.location = {
           type: "Point",
-          coordinates: location.split(",").map(Number),
+          coordinates: [coords[1], coords[0]], // [longitude, latitude]
         };
       }
       if (difficulty) pin.difficulty = difficulty;
@@ -55,23 +56,23 @@ const PinController = {
   deletePin: async (req, res) => {
     try {
       const { id } = req.params;
-      
+
       if (!id) {
         return res.status(400).json({
           status: "FAILED",
           message: "Missing required fields",
         });
       }
-      
-      const pin = await Pin.findByIdAndRemove(id).exec();
-      
+
+      const pin = await Pin.findByIdAndDelete(id).exec();
+
       if (!pin) {
         return res.status(404).json({
           status: "FAILED",
           message: "Pin not found",
         });
       }
-      
+
       res.json({
         status: "SUCCESS",
         message: "Pin deleted successfully",

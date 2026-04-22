@@ -1,10 +1,10 @@
-const API_URL = 'http://localhost:3000';
+const API_URL = 'http://localhost:5000';
 
 export const createPin = async (pinData) => {
   const response = await fetch(`${API_URL}/pins`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',  // Add this header
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify(pinData),
   });
