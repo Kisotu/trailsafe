@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
-import { MapPin, Calendar, Clock, Ruler, Mountain, Search, Filter, Trash2 } from 'lucide-react';
+import { MapPin, Calendar, Clock, Ruler, Search, Trash2 } from 'lucide-react';
 import { fetchPins, deletePin } from '../api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '../context/AuthContext';
 
-// Simple Badge component since we didn't add it yet
+// Difficulty Badge component
 const DifficultyBadge = ({ difficulty }) => {
   const colors = {
     Easy: "bg-green-100 text-green-700 border-green-200",
@@ -27,15 +26,19 @@ const Pins = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterDifficulty, setFilterDifficulty] = useState("All");
   const { toast } = useToast();
-  const { user } = useUser();
-  const userEmail = user?.primaryEmailAddress?.emailAddress || user?.id;
+  const { user } = useAuth();
 
   const loadPins = async () => {
     try {
       const fetchedPins = await fetchPins();
-      setPins(fetchedPins.data);
+      setPins(fetchedPins.data || []);
     } catch (err) {
-      console.error("Error fetching pins", err);
+      console.error("Error fetching pins:", err);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load pins. Please try again."
+      });
     }
   };
 
@@ -50,12 +53,17 @@ const Pins = () => {
       toast({ title: "Deleted", description: "Pin removed successfully" });
       loadPins();
     } catch (err) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete pin" });
+      console.error("Delete error:", err);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: err.message || "Failed to delete pin"
+      });
     }
   };
 
   const filteredPins = pins.filter(pin => {
-    const matchesSearch = pin.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = pin.description?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDifficulty = filterDifficulty === "All" || pin.difficulty === filterDifficulty;
     return matchesSearch && matchesDifficulty;
   });
@@ -102,17 +110,17 @@ const Pins = () => {
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filteredPins.map((pin) => (
-            <Card key={pin._id} className="group hover:shadow-md transition-shadow overflow-hidden">
+            <Card key={pin.id} className="group hover:shadow-md transition-shadow overflow-hidden">
               <div className="h-2 w-full" style={{ backgroundColor: pin.color }} />
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
                   <DifficultyBadge difficulty={pin.difficulty} />
-                  {pin.addedBy === userEmail && (
+                  {pin.added_by === user?.id && (
                     <Button
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-slate-400 hover:text-destructive"
-                      onClick={() => handleDelete(pin._id)}
+                      onClick={() => handleDelete(pin.id)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -121,7 +129,7 @@ const Pins = () => {
                 <CardTitle className="mt-2 text-xl">{pin.description}</CardTitle>
                 <CardDescription className="flex items-center gap-1">
                   <MapPin className="h-3 w-3" />
-                  {pin.location.coordinates[1].toFixed(4)}, {pin.location.coordinates[0].toFixed(4)}
+                  {pin.latitude?.toFixed(4)}, {pin.longitude?.toFixed(4)}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -138,9 +146,9 @@ const Pins = () => {
                 <div className="pt-4 border-t flex justify-between items-center text-[11px] text-slate-400">
                   <div className="flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
-                    {new Date(pin.createdAt).toLocaleDateString()}
+                    {pin.created_at ? new Date(pin.created_at).toLocaleDateString() : 'N/A'}
                   </div>
-                  <span>By: {pin.addedBy?.split('@')[0]}</span>
+                  <span>By: {pin.user_name || 'Unknown'}</span>
                 </div>
               </CardContent>
             </Card>

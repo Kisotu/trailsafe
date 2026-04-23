@@ -1,11 +1,11 @@
-import { ArrowRight, Shield, Map as MapIcon, Users } from 'lucide-react';
-import { SignInButton, useUser } from '@clerk/clerk-react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Shield, Map as MapIcon, Users } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const Home = () => {
-  const { isSignedIn } = useUser();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -16,11 +16,11 @@ const Home = () => {
             Explore the Wild, <span className="text-primary">Stay Safe</span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg text-slate-600 mb-10">
-            Join thousands of hikers sharing real-time safety updates and trail conditions.
-            Your guide to safer, more enjoyable outdoor adventures.
+            Join thousands of hikers sharing real-time safety updates and trail
+            conditions. Your guide to safer, more enjoyable outdoor adventures.
           </p>
           <div className="flex justify-center gap-4">
-            {isSignedIn ? (
+            {isAuthenticated ? (
               <Button asChild size="lg" className="px-8">
                 <Link to="/dashboard">
                   Go to Dashboard
@@ -28,12 +28,12 @@ const Home = () => {
                 </Link>
               </Button>
             ) : (
-              <SignInButton mode="modal">
-                <Button size="lg" className="px-8">
+              <Button asChild size="lg" className="px-8">
+                <Link to="/register">
                   Get Started
                   <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </SignInButton>
+                </Link>
+              </Button>
             )}
             <Button variant="outline" size="lg">
               Learn More
@@ -55,7 +55,8 @@ const Home = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  Mark hazards, water sources, and safety ratings. Help fellow hikers stay prepared.
+                  Mark hazards, water sources, and safety ratings. Help fellow
+                  hikers stay prepared.
                 </p>
               </CardContent>
             </Card>
@@ -69,7 +70,8 @@ const Home = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  Get real-time feedback from the community on trail accessibility and difficulty.
+                  Get real-time feedback from the community on trail
+                  accessibility and difficulty.
                 </p>
               </CardContent>
             </Card>
@@ -83,7 +85,8 @@ const Home = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  Detailed outdoor maps with custom pins and safety annotations for your favorite trails.
+                  Detailed outdoor maps with custom pins and safety annotations
+                  for your favorite trails.
                 </p>
               </CardContent>
             </Card>

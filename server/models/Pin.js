@@ -1,55 +1,153 @@
-import mongoose from "mongoose";
+import { query } from "../db.js";
 
-const Schema = mongoose.Schema;
+const PinModel = {
+  // Create a new pin
+  createPin: async (pinData) => {
+    const {
+      description,
+      color,
+      addedBy,
+      longitude,
+      latitude,
+      difficulty,
+      length,
+      time,
+    } = pinData;
 
-const PinSchema = new Schema({
-  description: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  color: {
-    type: String,
-    required: true,
-    match: /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/,
-    default: '#000000'
-  },
-  addedBy: {
-    type: String,
-    required: true
-  },
-  location: {
-    type: {
-      type: String,
-      enum: ['Point'],
-      required: true
-    },
-    coordinates: {
-      type: [Number],
-      required: true
-    }
-  },
-  difficulty: {
-    type: String,
-    required: true,
-    enum: ['Easy', 'Moderate', 'Difficult']
-  },
-  length: {
-    type: Number,
-    required: true,
-    min: 0
-  },
-  time: {
-    type: Number,
-    required: true,
-    min: 0
-  },
-}, {
-  timestamps: true
-});
+    const sql = `
+      INSERT INTO pins (description, color, added_by, longitude, latitude, difficulty, length, time, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+    `;
 
-PinSchema.index({ location: '2dsphere' });
+    const result = await query(sql, [
+      description,
+      color || "#000000",
+      addedBy,
+      longitude,
+      latitude,
+      difficulty,
+      length,
+      time,
+    ]);
 
-const Pin = mongoose.model('Pin', PinSchema);
+    // Return the created pin
+    return await PinModel.getPinById(result.insertId);
+  },
 
-export { Pin };
+  // Get all pins
+  getAllPins: async () => {
+    const sql = `
+      SELECT p.*, u.name as user_name, u.email as user_email
+      FROM pins p
+      JOIN users u ON p.added_by = u.id
+      ORDER BY p.created_at DESC
+    `;
+    return await query(sql);
+  },
+
+  // Get pin by ID
+  getPinById: async (id) => {
+    const sql = `
+      SELECT p.*, u.name as user_name, u.email as user_email
+      FROM pins p
+      JOIN users u ON p.added_by = u.id
+      WHERE p.id = ?
+    `;
+    const results = await query(sql, [id]);
+    return results.length > 0 ? results[0] : null;
+  },
+
+  // Get pins by user ID
+  getPinsByUser: async (userId) => {
+    const sql = `
+      SELECT p.*, u.name as user_name, u.email as user_email
+      FROM pins p
+      JOIN users u ON p.added_by = u.id
+      WHERE p.added_by = ?
+      ORDER BY p.created_at DESC
+    `;
+    return await query(sql, [userId]);
+  },
+
+  // Update pin
+  updatePin: async (id, pinData) => {
+    const {
+      description,
+      color,
+      longitude,
+      latitude,
+      difficulty,
+      length,
+      time,
+    } = pinData;
+
+    const sql = `
+      UPDATE pins
+      SET description = ?, color = ?, longitude = ?, latitude = ?, difficulty = ?, length = ?, time = ?, updated_at = NOW()
+      WHERE id = ?
+    `;
+
+    await query(sql, [
+      description,
+      color || "#000000",
+      longitude,
+      latitude,
+      difficulty,
+      length,
+      time,
+      id,
+    ]);
+
+    return await PinModel.getPinById(id);
+  },
+
+  // Delete pin
+  deletePin: async (id) => {
+    const sql = "DELETE FROM pins WHERE id = ?";
+    await query(sql, [id]);
+    return { deleted: true, id };
+  },
+
+  // Check if pin belongs to user
+  isPinOwner: async (pinId, userId) => {
+    const sql = "SELECT added_by FROM pins WHERE id = ?";
+    const results = await query(sql, [pinId]);
+    return results.length > 0 && results[0].added_by === userId;
+  },
+
+  // Get pin count for user
+  getPinCountByUser: async (userId) => {
+    const sql = "SELECT COUNT(*) as count FROM pins WHERE added_by = ?";
+    const results = await query(sql, [userId]);
+    return results[0].count;
+  },
+
+  // Get total pins count
+  getTotalPinsCount: async () => {
+    const sql = "SELECT COUNT(*) as count FROM pins";
+    const results = await query(sql);
+    return results[0].count;
+  },
+
+  // Get pins by difficulty
+  getPinsByDifficulty: async (difficulty) => {
+    const sql = `
+      SELECT p.*, u.name as user_name, u.email as user_email
+      FROM pins p
+      JOIN users u ON p.added_by = u.id
+      WHERE p.difficulty = ?
+      ORDER BY p.created_at DESC
+    `;
+    return await query(sql, [difficulty]);
+  },
+
+  // Get pins count by difficulty and user
+  getPinsCountByDifficultyAndUser: async (difficulty, userId) => {
+    const sql =
+      "SELECT COUNT(*) as count FROM pins WHERE difficulty = ? AND added_by = ?";
+    const results = await query(sql, [difficulty, userId]);
+    return results[0].count;
+  },
+};
+
+export default PinModel;

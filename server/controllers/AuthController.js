@@ -1,29 +1,35 @@
-import bcrypt from "bcrypt";
-import { User } from "../models/User.js";
+import bcrypt from "bcryptjs";
+import UserModel from "../models/User.js";
+import { generateToken } from "../middleware/auth.js";
 
-const UserController = {
+const AuthController = {
   // Signup
   signup: async (req, res) => {
     try {
       let { name, email, password } = req.body;
-      name = name.trim();
-      email = email.trim();
-      password = password.trim();
 
-      if (name === "" || email === "" || password === "") {
+      // Trim inputs
+      name = name?.trim();
+      email = email?.trim();
+      password = password?.trim();
+
+      // Validate empty fields
+      if (!name || !email || !password) {
         return res.status(400).json({
           status: "FAILED",
           message: "Empty input field!",
         });
       }
 
+      // Validate name (letters and spaces only)
       if (!/^[a-zA-Z\s]*$/.test(name)) {
         return res.status(400).json({
           status: "FAILED",
-          message: "Invalid name entered!",
+          message: "Invalid name entered! Use only letters and spaces.",
         });
       }
 
+      // Validate email format
       if (!/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)) {
         return res.status(400).json({
           status: "FAILED",
@@ -31,14 +37,16 @@ const UserController = {
         });
       }
 
+      // Validate password length
       if (password.length < 8) {
         return res.status(400).json({
           status: "FAILED",
-          message: "Password is too short!",
+          message: "Password is too short! Minimum 8 characters required.",
         });
       }
 
-      const existingUser = await User.findOne({ email });
+      // Check if user already exists
+      const existingUser = await UserModel.findUserByEmail(email);
       if (existingUser) {
         return res.status(400).json({
           status: "FAILED",
@@ -46,24 +54,22 @@ const UserController = {
         });
       }
 
-      const saltRounds = 10;
-      const hashedPassword = await bcrypt.hash(password, saltRounds);
+      // Create new user (password is hashed in the model)
+      const newUser = await UserModel.createUser(name, email, password);
 
-      const newUser = new User({
-        name,
-        email,
-        password: hashedPassword,
-      });
-
-      const savedUser = await newUser.save();
+      // Generate JWT token
+      const token = generateToken(newUser);
 
       res.status(201).json({
         status: "SUCCESS",
         message: "Signup successful!",
-        data: savedUser,
+        data: {
+          user: newUser,
+          token,
+        },
       });
     } catch (error) {
-      console.error(error);
+      console.error("Signup error:", error);
       res.status(500).json({
         status: "FAILED",
         message: "An error occurred during the signup process.",
@@ -75,18 +81,21 @@ const UserController = {
   signin: async (req, res) => {
     try {
       let { email, password } = req.body;
-      email = email.trim();
-      password = password.trim();
 
-      if (email === "" || password === "") {
+      // Trim inputs
+      email = email?.trim();
+      password = password?.trim();
+
+      // Validate empty fields
+      if (!email || !password) {
         return res.status(400).json({
           status: "FAILED",
           message: "Empty credentials supplied",
         });
       }
 
-      const user = await User.findOne({ email });
-
+      // Find user by email (include password for verification)
+      const user = await UserModel.findUserByEmail(email);
       if (!user) {
         return res.status(401).json({
           status: "FAILED",
@@ -94,8 +103,8 @@ const UserController = {
         });
       }
 
+      // Verify password
       const isPasswordValid = await bcrypt.compare(password, user.password);
-
       if (!isPasswordValid) {
         return res.status(401).json({
           status: "FAILED",
@@ -103,19 +112,64 @@ const UserController = {
         });
       }
 
+      // Prepare user data (without password)
+      const userData = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        created_at: user.created_at,
+        updated_at: user.updated_at,
+      };
+
+      // Generate JWT token
+      const token = generateToken(userData);
+
       res.json({
         status: "SUCCESS",
-        message: "Signin Successful",
-        data: user,
+        message: "Signin successful!",
+        data: {
+          user: userData,
+          token,
+        },
       });
     } catch (error) {
-      console.error(error);
+      console.error("Signin error:", error);
       res.status(500).json({
         status: "FAILED",
         message: "An error occurred during the signin process.",
       });
     }
   },
+
+  // Get current user info
+  me: async (req, res) => {
+    try {
+      // User info is attached by authenticateToken middleware
+      const userId = req.user.id;
+
+      // Fetch fresh user data from database
+      const user = await UserModel.findUserById(userId);
+      if (!user) {
+        return res.status(404).json({
+          status: "FAILED",
+          message: "User not found",
+        });
+      }
+
+      res.json({
+        status: "SUCCESS",
+        data: {
+          user,
+        },
+      });
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(500).json({
+        status: "FAILED",
+        message: "An error occurred while fetching user data.",
+      });
+    }
+  },
 };
 
-export default UserController;
+export default AuthController;

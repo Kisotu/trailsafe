@@ -1,10 +1,23 @@
-import { Link } from "react-router-dom";
-import { UserButton, SignInButton, useUser } from "@clerk/clerk-react";
-import { Home, LayoutDashboard, MapPin, Mountain } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import {
+  Home,
+  LayoutDashboard,
+  MapPin,
+  Mountain,
+  LogOut,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const Navbar = () => {
-  const { isSignedIn } = useUser();
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
     <nav className="bg-white border-b sticky top-0 z-50">
@@ -18,7 +31,7 @@ const Navbar = () => {
               </span>
             </Link>
             <div className="hidden sm:ml-8 sm:flex sm:space-x-4">
-              {isSignedIn && (
+              {isAuthenticated && (
                 <>
                   <Link
                     to="/dashboard"
@@ -39,14 +52,33 @@ const Navbar = () => {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            {isSignedIn ? (
-              <UserButton afterSignOutUrl="/" />
-            ) : (
-              <SignInButton mode="modal">
-                <Button variant="default">
-                  Sign In
+            {isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-center gap-2 text-sm text-slate-600">
+                  <User className="h-4 w-4" />
+                  <span className="font-medium">{user?.name || "User"}</span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  className="flex items-center gap-1"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
                 </Button>
-              </SignInButton>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    Sign In
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button size="sm">Get Started</Button>
+                </Link>
+              </div>
             )}
           </div>
         </div>

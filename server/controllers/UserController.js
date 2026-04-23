@@ -1,14 +1,20 @@
-import { User } from "../models/User.js";
+import UserModel from "../models/User.js";
 
 const UserController = {
-  // Get all users
+  // Get all users (without passwords)
   getAllUsers: async (req, res) => {
     try {
-      const users = await User.find().select("-password");
-      res.json(users);
+      const users = await UserModel.getAllUsers();
+      res.json({
+        status: "SUCCESS",
+        data: users,
+      });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Error fetching users" });
+      console.error("Get all users error:", error);
+      res.status(500).json({
+        status: "FAILED",
+        message: "Error fetching users",
+      });
     }
   },
 
@@ -16,14 +22,33 @@ const UserController = {
   getUserById: async (req, res) => {
     try {
       const userId = req.params.userId;
-      const user = await User.findById(userId).select("-password");
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
+
+      if (!userId || isNaN(userId)) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "Valid user ID is required",
+        });
       }
-      res.json(user);
+
+      const user = await UserModel.findUserById(userId);
+
+      if (!user) {
+        return res.status(404).json({
+          status: "FAILED",
+          message: "User not found",
+        });
+      }
+
+      res.json({
+        status: "SUCCESS",
+        data: user,
+      });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Error fetching user" });
+      console.error("Get user by ID error:", error);
+      res.status(500).json({
+        status: "FAILED",
+        message: "Error fetching user",
+      });
     }
   },
 
@@ -32,14 +57,47 @@ const UserController = {
     try {
       const userId = req.params.userId;
       const updates = req.body;
-      const user = await User.findByIdAndUpdate(userId, updates, { new: true });
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
+
+      if (!userId || isNaN(userId)) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "Valid user ID is required",
+        });
       }
-      res.json(user);
+
+      // Check if user exists
+      const existingUser = await UserModel.findUserById(userId);
+      if (!existingUser) {
+        return res.status(404).json({
+          status: "FAILED",
+          message: "User not found",
+        });
+      }
+
+      // Users can only update their own profile (unless admin)
+      // User ID from auth middleware
+      const currentUserId = req.user?.id;
+
+      if (currentUserId && parseInt(userId) !== currentUserId) {
+        return res.status(403).json({
+          status: "FAILED",
+          message: "You can only update your own profile",
+        });
+      }
+
+      const updatedUser = await UserModel.updateUser(userId, updates);
+
+      res.json({
+        status: "SUCCESS",
+        message: "User updated successfully",
+        data: updatedUser,
+      });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Error updating user" });
+      console.error("Update user error:", error);
+      res.status(500).json({
+        status: "FAILED",
+        message: "Error updating user",
+      });
     }
   },
 
@@ -47,11 +105,45 @@ const UserController = {
   deleteUser: async (req, res) => {
     try {
       const userId = req.params.userId;
-      await User.findByIdAndDelete(userId);
-      res.json({ message: "User deleted successfully" });
+
+      if (!userId || isNaN(userId)) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "Valid user ID is required",
+        });
+      }
+
+      // Check if user exists
+      const existingUser = await UserModel.findUserById(userId);
+      if (!existingUser) {
+        return res.status(404).json({
+          status: "FAILED",
+          message: "User not found",
+        });
+      }
+
+      // Users can only delete their own account (unless admin)
+      const currentUserId = req.user?.id;
+
+      if (currentUserId && parseInt(userId) !== currentUserId) {
+        return res.status(403).json({
+          status: "FAILED",
+          message: "You can only delete your own account",
+        });
+      }
+
+      await UserModel.deleteUser(userId);
+
+      res.json({
+        status: "SUCCESS",
+        message: "User deleted successfully",
+      });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Error deleting user" });
+      console.error("Delete user error:", error);
+      res.status(500).json({
+        status: "FAILED",
+        message: "Error deleting user",
+      });
     }
   },
 };
