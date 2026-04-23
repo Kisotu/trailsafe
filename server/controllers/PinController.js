@@ -23,6 +23,21 @@ const PinController = {
         });
       }
 
+      // Validate numeric fields are positive
+      if (typeof length !== 'number' || length <= 0) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "Length must be a positive number",
+        });
+      }
+
+      if (typeof time !== 'number' || time <= 0) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "Time must be a positive number",
+        });
+      }
+
       // Parse location string "latitude,longitude"
       if (typeof location !== "string") {
         return res.status(400).json({
@@ -222,8 +237,27 @@ const PinController = {
       if (description !== undefined) updateData.description = description;
       if (color !== undefined) updateData.color = color;
       if (difficulty !== undefined) updateData.difficulty = difficulty;
-      if (length !== undefined) updateData.length = length;
-      if (time !== undefined) updateData.time = time;
+      
+      // Validate numeric fields if provided
+      if (length !== undefined) {
+        if (typeof length !== 'number' || length <= 0) {
+          return res.status(400).json({
+            status: "FAILED",
+            message: "Length must be a positive number",
+          });
+        }
+        updateData.length = length;
+      }
+      
+      if (time !== undefined) {
+        if (typeof time !== 'number' || time <= 0) {
+          return res.status(400).json({
+            status: "FAILED",
+            message: "Time must be a positive number",
+          });
+        }
+        updateData.time = time;
+      }
 
       // Update pin
       const updatedPin = await PinModel.updatePin(id, updateData);

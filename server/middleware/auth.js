@@ -1,8 +1,15 @@
 import jwt from "jsonwebtoken";
 import UserModel from "../models/User.js";
 
-// JWT Secret from environment variables
-const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret_key_here_use_a_long_random_string";
+// JWT Secret from environment variables - MUST be set in production
+const JWT_SECRET = process.env.JWT_SECRET;
+
+// Validate JWT secret is configured
+if (!JWT_SECRET) {
+  console.error("FATAL ERROR: JWT_SECRET environment variable is not set.");
+  console.error("Please set JWT_SECRET in your .env file with a strong random string.");
+  process.exit(1);
+}
 
 // Generate JWT token
 export const generateToken = (user) => {

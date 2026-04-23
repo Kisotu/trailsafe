@@ -61,14 +61,14 @@ const UserModel = {
     const values = [];
 
     for (const [key, value] of Object.entries(updates)) {
-      if (allowedFields.includes(key)) {
+      if (allowedFields.includes(key) && value !== undefined) {
         fields.push(`${key} = ?`);
         values.push(value);
       }
     }
 
     if (fields.length === 0) {
-      throw new Error("No valid fields to update");
+      return null; // Indicate no fields were updated
     }
 
     const sql = `UPDATE users SET ${fields.join(", ")}, updated_at = NOW() WHERE id = ?`;

@@ -87,6 +87,13 @@ const UserController = {
 
       const updatedUser = await UserModel.updateUser(userId, updates);
 
+      if (!updatedUser) {
+        return res.status(400).json({
+          status: "FAILED",
+          message: "No valid fields to update",
+        });
+      }
+
       res.json({
         status: "SUCCESS",
         message: "User updated successfully",

@@ -71,32 +71,29 @@ const PinModel = {
 
   // Update pin
   updatePin: async (id, pinData) => {
-    const {
-      description,
-      color,
-      longitude,
-      latitude,
-      difficulty,
-      length,
-      time,
-    } = pinData;
+    // Build dynamic update query based on provided fields
+    const allowedFields = ['description', 'color', 'longitude', 'latitude', 'difficulty', 'length', 'time'];
+    const updates = [];
+    const values = [];
 
-    const sql = `
-      UPDATE pins
-      SET description = ?, color = ?, longitude = ?, latitude = ?, difficulty = ?, length = ?, time = ?, updated_at = NOW()
-      WHERE id = ?
-    `;
+    for (const [key, value] of Object.entries(pinData)) {
+      if (allowedFields.includes(key) && value !== undefined) {
+        updates.push(`${key} = ?`);
+        values.push(value);
+      }
+    }
 
-    await query(sql, [
-      description,
-      color || "#000000",
-      longitude,
-      latitude,
-      difficulty,
-      length,
-      time,
-      id,
-    ]);
+    // Always update the updated_at timestamp
+    updates.push("updated_at = NOW()");
+
+    if (updates.length === 0) {
+      throw new Error("No valid fields to update");
+    }
+
+    const sql = `UPDATE pins SET ${updates.join(", ")} WHERE id = ?`;
+    values.push(id);
+
+    await query(sql, values);
 
     return await PinModel.getPinById(id);
   },
